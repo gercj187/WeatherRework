@@ -1,0 +1,13 @@
+{
+	"Id": "WeatherRework",
+	"Version": "1.00.00",
+	"DisplayName": "Weather Rework",
+	"Author": "CJ187",
+	"Credits": "Cloud Textures: https://resourceboy.com/textures/cloud-textures/",
+	"AssemblyName": "WeatherRework.dll",
+	"EntryMethod": "WeatherRework.Main.Load",
+	"ManagerVersion": "0.27.2",
+	"LoadAfter": [ "Multiplayer" ],
+	"HomePage": "https://www.nexusmods.com/games/derailvalley/mods/1882/",
+	"Repository": "https://github.com/gercj187/WeatherRework/blob/main/repository.json"
+}
