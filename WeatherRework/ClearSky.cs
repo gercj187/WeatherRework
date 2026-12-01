@@ -239,18 +239,85 @@ namespace WeatherRework
 		// =========================
 		// ANWENDEN (aus den Event-Handlern nach DV)
 		// =========================
+		// Nachts die Werte des Spiels behalten: Die Klar-Wetter-Vorlage hat zwischen ~3 und 5 Uhr fehlerhafte Nachtfarben
+		// (türkis/weißer Horizont, im normalen Spiel nie sichtbar). Ab Sonnenhöhe +5° abwärts wird bis −6° auf die Werte
+		// übergeblendet, die DV in diesem Event selbst gesetzt hat (unser Handler läuft direkt danach).
+		private static float nightBlend;
+
+		private static float NightBlend(Component sky)
+		{
+			Vector3 sun = WeatherState.SunDirection(sky, null);
+			if (sun == Vector3.up)
+				return 0f;
+			return Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.08f, -0.10f, sun.y));
+		}
+
+		// Debug: einmal pro Spielstunde Klar-Referenz gegen die Werte des Spiels
+		private static int lastLoggedHour = -1;
+
+		private static void LogHourly(Component sky)
+		{
+			int h = (int)GameClock.HourOfDay;
+			if (h == lastLoggedHour)
+				return;
+			lastLoggedHour = h;
+			try
+			{
+				var mSky = M(sky.GetType(), "MoonSkyColor");
+				object? dvNight = mSky != null ? Get(mSky, sky) : null;
+				Vector3 sun = WeatherState.SunDirection(sky, null);
+				var nightP = Tod.MemberAccess.Find(sky.GetType(), "Night")?.Get(sky);
+				var atm = Tod.MemberAccess.Find(sky.GetType(), "Atmosphere")?.Get(sky);
+				string Fv(object? o, string n) { try { var m = o != null ? M(o.GetType(), n) : null; return m != null && Get(m, o!) is float f ? f.ToString("F2") : "–"; } catch { return "–"; } }
+				Main.Log($"Sky {h:00}:00 – sun y {sun.y:F2}, night blend {nightBlend:F2}, ref night {SkyNight}, game night {dvNight}, ref brightness {Brightness:F2}, gloom {Gloom:F2}, "
+					+ $"night light {Fv(nightP, "LightIntensity")}, mie {Fv(atm, "MieMultiplier")}, fogginess {Fv(atm, "Fogginess")}, brightness {Fv(atm, "Brightness")}");
+			}
+			catch { }
+		}
+
+		private static void SetMix(object o, string n, object value)
+		{
+			if (nightBlend > 0.001f)
+			{
+				try
+				{
+					var m = M(o.GetType(), n);
+					object? cur = m != null ? Get(m, o) : null;
+					if (cur is float cf && value is float vf) value = Mathf.Lerp(vf, cf, nightBlend);
+					else if (cur is Color cc && value is Color vc) value = Color.Lerp(vc, cc, nightBlend);
+				}
+				catch { }
+			}
+			SetMember(o, n, value);
+		}
+
 		internal static void ApplyScattering(Component sky)
 		{
 			if (!HasReference || !Main.Settings.neutralSky)
 				return;
+			nightBlend = NightBlend(sky);
 			var atm = Tod.MemberAccess.Find(sky.GetType(), "Atmosphere")?.Get(sky);
 			if (atm == null)
 				return;
-			SetMember(atm, "Directionality", Directionality);
-			SetMember(atm, "MieMultiplier", Mie);
-			SetMember(atm, "RayleighMultiplier", Rayleigh);
-			SetMember(atm, "Brightness", Brightness * (1f - 0.85f * StormDark));		// Unwetter: Himmel deutlich dunkler
-			SetMember(atm, "Fogginess", Fogginess);
+			SetMix(atm, "Directionality", Directionality);
+			SetMix(atm, "MieMultiplier", Mie);
+			SetMix(atm, "RayleighMultiplier", Rayleigh);
+			SetMix(atm, "Brightness", Brightness * (1f - 0.85f * StormDark));		// Unwetter: Himmel deutlich dunkler
+			SetMix(atm, "Fogginess", Fogginess);
+
+			// Nachts streut die Atmosphäre das Mondlicht als hellen Schein in den Horizont (mit Vanilla-Wolken verdeckt
+			// die Wolkenschicht das). Ohne Vanilla-Wolken: Streuung (Mie), Dunst und Helligkeit nachts zurücknehmen.
+			Vector3 sun = WeatherState.SunDirection(sky, null);
+			if (sun != Vector3.up)
+			{
+				float night = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.02f, -0.12f, sun.y));
+				if (night > 0.001f)
+				{
+					MulMember(atm, "MieMultiplier", Mathf.Lerp(1f, 0.08f, night));
+					MulMember(atm, "Fogginess", Mathf.Lerp(1f, 0.08f, night));
+					MulMember(atm, "Brightness", Mathf.Lerp(1f, 0.65f, night));
+				}
+			}
 		}
 
 		internal static void ApplyOther(Component sky)
@@ -258,11 +325,19 @@ namespace WeatherRework
 			if (!HasReference)
 				return;
 			var s = Main.Settings;
+			nightBlend = NightBlend(sky);
 			if (s.neutralSky)
 			{
 				float skyDark = 1f - 0.55f * StormDark;
-				SetMember(sky, "SunSkyColor", SkyDay * skyDark);
-				SetMember(sky, "MoonSkyColor", SkyNight * skyDark);
+				SetMix(sky, "SunSkyColor", SkyDay * skyDark);
+				SetMix(sky, "MoonSkyColor", SkyNight * skyDark);
+				Vector3 sunN = WeatherState.SunDirection(sky, null);
+				if (sunN != Vector3.up)
+				{
+					float deep = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.02f, -0.12f, sunN.y));
+					if (deep > 0.001f)
+						MulColor(sky, "MoonSkyColor", Mathf.Lerp(1f, 0.7f, deep));
+				}
 			}
 			ApplyCelestial(sky, s);
 			if (s.neutralLight)
@@ -273,17 +348,17 @@ namespace WeatherRework
 				float dimFactor = dim && mgr != null ? Mathf.InverseLerp(mgr.cloudCoverageDimmingEnd, mgr.cloudCoverageDimmingStart, CloudCoverage) : 1f;
 				float sd = StormDark;
 				float light = LightIntensity * dimFactor * (1f - sd);
-				SetMember(sky, "AmbientColor", Ambient * (1f - 0.5f * sd));
+				SetMix(sky, "AmbientColor", Ambient * (1f - 0.5f * sd));
 				foreach (var part in new[] { "Day", "Night" })
 				{
 					var p = Tod.MemberAccess.Find(sky.GetType(), part)?.Get(sky);
 					if (p == null)
 						continue;
-					SetMember(p, "LightIntensity", light);
-					SetMember(p, "AmbientMultiplier", AmbientMult * (1f - 0.7f * sd));
-					SetMember(p, "SkyIntensity", SkyIntensity * (1f - 0.6f * sd));
-					SetMember(p, "EquatorIntensity", EquatorIntensity);
-					SetMember(p, "GroundIntensity", GroundIntensity);
+					SetMix(p, "LightIntensity", light);
+					SetMix(p, "AmbientMultiplier", AmbientMult * (1f - 0.7f * sd));
+					SetMix(p, "SkyIntensity", SkyIntensity * (1f - 0.6f * sd));
+					SetMix(p, "EquatorIntensity", EquatorIntensity);
+					SetMix(p, "GroundIntensity", GroundIntensity);
 				}
 			}
 
@@ -296,13 +371,22 @@ namespace WeatherRework
 				{
 					// DV setzt das Mondlicht auf 0 → ohne Grundwert gibt es nichts, was Wolken abschatten könnten.
 					// Daher: Mondlicht mindestens 0,15 × Kontrast (100 % → 0,15; 250 % → 0,375), Umgebungslicht etwas weniger.
-					float c = s.moonContrast * (1f - 0.7f * Gloom);		// bei Regen kaum Mondlicht
+					// tiefer Mond → weniger Mondlicht (vermeidet hellen Schein am Horizont beim Mondauf-/-untergang)
+					Vector3 sunD = WeatherState.SunDirection(sky, null);
+					float moonUp = Mathf.Clamp01(WeatherState.MoonDirection(sky, sunD).y * 4f);
+					float c = s.moonContrast * (1f - 0.7f * Gloom) * moonUp;		// bei Regen kaum Mondlicht
+					// Mondlicht NICHT vervielfachen: TOD streut das Licht in Atmosphäre und Dunst → heller Schein am
+					// Horizont auf der Mondseite (vor allem bei Dunst/Nebel). Daher ein fester, schwacher Wert:
+					// 100 % → 0,06 · 150 % → 0,09 · 250 % → 0,15 (das Spiel setzt teils 0, teils über 0,5)
 					var mLi = M(night.GetType(), "LightIntensity");
-					if (mLi != null && Get(mLi, night) is float li)
-						Set(mLi, night, Mathf.Max(li * (1f + 0.8f * c), 0.15f * c));
+					if (mLi != null)
+						Set(mLi, night, 0.06f * c);
 					MulMember(night, "AmbientMultiplier", 1f / (1f + 0.45f * c));	// 250 % → ×0,47
 				}
 			}
+
+			if (Main.DebugOn)
+				LogHourly(sky);		// nach allen Änderungen → zeigt die Werte, die wirklich gelten
 		}
 
 		// Sonne/Mond hinter dem Unwetter: Scheibe und Halo werden mit Regen/Gewitter schwächer, bei vollem Unwetter
@@ -396,6 +480,17 @@ namespace WeatherRework
 			if (o == null) return -1f;
 			var m = M(o.GetType(), n);
 			return m != null && Get(m, o) is float f ? f : -1f;
+		}
+
+		private static void MulColor(object o, string n, float factor)
+		{
+			try
+			{
+				var m = M(o.GetType(), n);
+				if (m != null && Get(m, o) is Color c)
+					Set(m, o, new Color(c.r * factor, c.g * factor, c.b * factor, c.a));
+			}
+			catch { }
 		}
 
 		private static void MulMember(object o, string n, float factor)
