@@ -2,8 +2,14 @@
 	"Releases": [
 		{
 			"Id": "WeatherRework",
-			"Version": "1.00.00",
-			"DownloadUrl": "https://github.com/gercj187/WeatherRework/releases/download/WeatherRework/WeatherRework_v1.00.00.zip"
+			"Version": "1.01.00",
+			"DownloadUrl": "https://github.com/gercj187/WeatherRework/releases/download/WeatherRework/WeatherRework_v1.01.00.zip",
+			"changelog": "fixed glowing night at ~4am and multiplayer client settings hotfix"
+		},
+		{
+			"Id": "WeatherRework",
+			"Version": "1.00.01",
+			"DownloadUrl": "https://github.com/gercj187/WeatherRework/releases/download/WeatherRework/WeatherRework_v1.00.01.zip"
 		}
 	]
 }

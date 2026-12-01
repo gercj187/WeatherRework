@@ -39,6 +39,10 @@ Works with and without the Multiplayer mod. In multiplayer the host's settings a
 
 Install the release zip with Unity Mod Manager, or extract it into `Derail Valley/Mods/`.
 
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
+
 ## License
 
 MIT – see [LICENSE](LICENSE).
