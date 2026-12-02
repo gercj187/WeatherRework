@@ -2,6 +2,12 @@
 	"Releases": [
 		{
 			"Id": "WeatherRework",
+			"Version": "1.02.00",
+			"DownloadUrl": "https://github.com/gercj187/WeatherRework/releases/download/WeatherRework/WeatherRework_v1.02.00.zip",
+			"changelog": "fixed smoke particle colors, fixed world streaming cloud positioning"
+		},
+		{
+			"Id": "WeatherRework",
 			"Version": "1.01.00",
 			"DownloadUrl": "https://github.com/gercj187/WeatherRework/releases/download/WeatherRework/WeatherRework_v1.01.00.zip",
 			"changelog": "fixed glowing night at ~4am and multiplayer client settings hotfix"
