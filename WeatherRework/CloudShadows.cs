@@ -13,8 +13,17 @@ namespace WeatherRework
 	// sichtbare Wolke einen weichen Fleck an die Stelle, an der ihr Schatten liegt (Projektion entlang des Lichts macht
 	// Unity selbst). Die Schatten ziehen dadurch exakt mit den Wolken mit.
 	//
-	// Nachts hängt TOD dasselbe Licht an den Mond → Mondschatten (eigene Stärke, weiches Überblenden beim Wechsel).
-	// Das Licht hatte vorher evtl. schon ein Cookie → wird gemerkt und beim Abschalten zurückgesetzt.
+	// Nachts hängt TOD dasselbe Licht an den Mond → Mondschatten (weiches Überblenden beim Wechsel).
+	//
+	// WICHTIG – Lichtaufteilung: Ein Richtungslicht MIT Cookie rendert Unity nicht im ForwardBase-, sondern nur im
+	// ForwardAdd-Durchgang. Viele Partikel-Shader (Rauch, Staub beim Entgleisen …) haben keinen ForwardAdd-Durchgang
+	// → sie bekämen gar kein Sonnenlicht mehr und wären schwarz. Daher bleibt das TOD-Licht selbst OHNE Cookie und
+	// wird nur abgeschwächt; ein zweites, gleich ausgerichtetes Licht (Kind-Objekt, gleiche Farbe, OHNE Schattenkarte) trägt den
+	// Rest der Helligkeit plus das Cookie. Normale Objekte: Summe = volles Licht, unter Wolken bis ShadowDepth dunkler.
+	// Partikel ohne ForwardAdd: bekommen das Grundlicht (≥ 51 %), nie schwarz. Das Zusatzlicht wirft keine Objektschatten
+	// (keine zweite Schattenkarte) → in Objekt-/Tunnelschatten bleibt dessen Anteil sichtbar. Das TOD-Licht bleibt immer das hellere
+	// (Hauptlicht für den Base-Pass). Ohne sichtbare Schatten wird das Zusatzlicht ganz abgeschaltet (keine Kosten).
+	[DefaultExecutionOrder(32000)]		// nach TOD, das die Lichtstärke jedes Frame schreibt
 	internal sealed class CloudShadows : MonoBehaviour
 	{
 		private const int Size = 1024;
@@ -24,8 +33,11 @@ namespace WeatherRework
 		private Light? light;
 		private RenderTexture? rt;
 		private Material? mat;
-		private Texture? originalCookie;
-		private float originalCookieSize;
+		private Light? shadowLight;			// Zusatzlicht mit Cookie
+		private float baseIntensity = -1f;	// Lichtstärke, die TOD gesetzt hat
+		private float writtenIntensity = -1f;	// was wir zuletzt ins TOD-Licht geschrieben haben
+		private const float ShadowDepth = 0.49f;	// ~50/50: max. Anteil des Sonnenlichts, den eine Wolke wegnimmt (knapp < 0,5, damit das TOD-Licht das Hauptlicht bleibt)
+		private float strength;
 		private bool applied;
 		private int frame;
 
@@ -80,12 +92,25 @@ namespace WeatherRework
 				rt.Create();
 			}
 
+			if (shadowLight == null || shadowLight.transform.parent != light.transform)
+			{
+				if (shadowLight != null)
+					Destroy(shadowLight.gameObject);
+				var go = new GameObject("WeatherRework.CloudShadowLight");
+				go.transform.SetParent(light.transform, false);
+				go.transform.localPosition = Vector3.zero;
+				go.transform.localRotation = Quaternion.identity;
+				shadowLight = go.AddComponent<Light>();
+				shadowLight.type = LightType.Directional;
+				shadowLight.renderMode = LightRenderMode.ForcePixel;
+				shadowLight.enabled = false;
+				baseIntensity = writtenIntensity = -1f;
+			}
+
 			if (!applied)
 			{
-				originalCookie = light.cookie;
-				originalCookieSize = light.cookieSize;
 				applied = true;
-				Main.Info($"Cloud shadows on light '{light.name}' (lossy scale {light.transform.lossyScale}, previous cookie: {(originalCookie != null ? originalCookie.name : "none")})");
+				Main.Info($"Cloud shadows on extra light under '{light.name}' (lossy scale {light.transform.lossyScale}, main light cookie: {(light.cookie != null ? light.cookie.name : "none")})");
 			}
 			return true;
 		}
@@ -99,11 +124,14 @@ namespace WeatherRework
 				return;
 			}
 
-			// jedes 2. Frame reicht (Schatten bewegen sich langsam)
-			if ((++frame & 1) == 1 && applied)
+			if (!Prepare())
 				return;
 
-			if (!Prepare())
+			// Lichtaufteilung jedes Frame (TOD schreibt die Stärke laufend neu)
+			SplitLight();
+
+			// Cookie neu zeichnen: jedes 2. Frame reicht (Schatten bewegen sich langsam)
+			if ((++frame & 1) == 1)
 				return;
 
 			Vector3 lightDir = -light!.transform.forward;
@@ -116,9 +144,9 @@ namespace WeatherRework
 			lastLightDir = lightDir;
 			lastWasMoon = moon;
 
-			float target = moon ? (s.moonShadows ? 1f : 0f) : s.shadowStrength;		// Mondlicht ist schwach → volle Deckung
+			float target = moon ? (s.moonShadows ? 1f : 0f) : s.shadowStrength;
 			fade = Mathf.MoveTowards(fade, 1f, dt / 4f);	// ~4 s weich einblenden
-			float strength = target * fade * Mathf.Clamp01(lightDir.y * 8f);		// tief stehendes Licht → schwächer
+			strength = Mathf.Clamp01(target * fade * Mathf.Clamp01(lightDir.y * 8f));		// tief stehendes Licht → schwächer
 
 			var prev = RenderTexture.active;
 			RenderTexture.active = rt;
@@ -142,7 +170,7 @@ namespace WeatherRework
 					float v = Frac(0.5f + l.y / CookieSize);
 					float ru = width * 0.42f / CookieSize;
 					float rv = height * 0.5f / CookieSize + ru * 0.35f;
-					float a = Mathf.Clamp01(alpha) * strength;
+					float a = Mathf.Clamp01(alpha);		// Stärke steckt in der Lichtaufteilung
 
 					Blob(u, v, ru, rv, a);
 					// am Kachelrand zusätzlich auf der Gegenseite (Wiederholung)
@@ -158,8 +186,48 @@ namespace WeatherRework
 
 			RenderTexture.active = prev;
 
-			light.cookie = rt;
-			light.cookieSize = CookieSize;
+			if (shadowLight != null)
+			{
+				shadowLight.cookie = rt;
+				shadowLight.cookieSize = CookieSize;
+			}
+		}
+
+		// TOD-Licht (ohne Cookie) = (1 − ShadowDepth·Stärke) · Basis, Zusatzlicht (mit Cookie) = Rest.
+		private void SplitLight()
+		{
+			if (light == null || shadowLight == null)
+				return;
+
+			// Hat TOD seit unserem letzten Schreiben einen neuen Wert gesetzt? (verhindert Aufschaukeln, falls TOD
+			// in manchen Frames nicht schreibt)
+			if (baseIntensity < 0f || !Mathf.Approximately(light.intensity, writtenIntensity))
+				baseIntensity = light.intensity;
+
+			float share = ShadowDepth * strength;
+			bool on = share > 0.005f && light.enabled && baseIntensity > 0.0001f && light.gameObject.activeInHierarchy;
+
+			if (!on)
+			{
+				if (shadowLight.enabled)
+					shadowLight.enabled = false;
+				light.intensity = baseIntensity;
+				writtenIntensity = baseIntensity;
+				return;
+			}
+
+			light.intensity = baseIntensity * (1f - share);
+			writtenIntensity = light.intensity;
+
+			shadowLight.intensity = baseIntensity * share;
+			shadowLight.color = light.color;
+			shadowLight.colorTemperature = light.colorTemperature;
+			shadowLight.useColorTemperature = light.useColorTemperature;
+			shadowLight.bounceIntensity = 0f;
+			shadowLight.shadows = LightShadows.None;		// keine zweite Schattenkarte (Leistung)
+			shadowLight.cullingMask = light.cullingMask;
+			if (!shadowLight.enabled)
+				shadowLight.enabled = true;
 		}
 
 		// Hängt das Licht gerade am Mond? (Richtung näher am Mond als an der Sonne und Sonne unter dem Horizont)
@@ -205,11 +273,12 @@ namespace WeatherRework
 			if (!applied)
 				return;
 			applied = false;
-			if (light != null)
-			{
-				light.cookie = originalCookie;
-				light.cookieSize = originalCookieSize;
-			}
+			strength = fade = 0f;
+			if (shadowLight != null)
+				shadowLight.enabled = false;
+			if (light != null && baseIntensity >= 0f && Mathf.Approximately(light.intensity, writtenIntensity))
+				light.intensity = baseIntensity;		// TOD schreibt im nächsten Frame ohnehin neu
+			baseIntensity = writtenIntensity = -1f;
 		}
 
 		private void OnDisable() => Restore();
@@ -217,6 +286,8 @@ namespace WeatherRework
 		private void OnDestroy()
 		{
 			Restore();
+			if (shadowLight != null)
+				Destroy(shadowLight.gameObject);
 			if (rt != null)
 			{
 				rt.Release();

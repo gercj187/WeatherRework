@@ -288,7 +288,7 @@ namespace WeatherRework
 		// =========================
 		private void UpdateCells(Camera cam, WeatherReworkSettings s)
 		{
-			Vector3 camPos = cam.transform.position;
+			Vector3 camPos = WorldOrigin.ToAbsolute(cam.transform.position);		// unabhängig vom Welt-Verschieben
 			double ax = camPos.x - offX, az = camPos.z - offZ;		// Kamera im mitziehenden Raster
 			long cx0 = (long)Math.Floor(ax / CellSize), cz0 = (long)Math.Floor(az / CellSize);
 			int span = (int)Math.Ceiling(Radius / CellSize) + 1;
@@ -494,7 +494,7 @@ namespace WeatherRework
 
 		private void RerollAll(Camera cam, WeatherReworkSettings s)
 		{
-			Vector3 camPos = cam.transform.position;
+			Vector3 camPos = WorldOrigin.ToAbsolute(cam.transform.position);
 			int added = 0, removed = 0;
 			foreach (var c in cells.Values)
 			{
@@ -619,10 +619,9 @@ namespace WeatherRework
 			shadeSmooth = Color.Lerp(shadeSmooth, shade, initialFill ? 1f : k);
 
 			// Schlechtwetter-Farben im gleichen Licht (Helligkeit der Tageszeit):
-			//   Regen    → Unterseite grau, Oberseite bleibt (fast) weiß
-			//   Gewitter → Oberseite grau, Unterseite dunkelgrau
+			//   Regen (max)    → Oberseite grau, Unterseite dunkelgrau
+			//   Gewitter (max) → zusätzlich noch einmal um denselben Faktor dunkler
 			float lightLevel = Mathf.Max(litSmooth.r, Mathf.Max(litSmooth.g, litSmooth.b));
-			Color rainBottom = new Color(0.50f, 0.51f, 0.54f) * lightLevel;
 			Color thunderTop = new Color(0.46f, 0.47f, 0.50f) * lightLevel;
 			Color thunderBottom = new Color(0.17f, 0.17f, 0.19f) * lightLevel;
 
@@ -643,7 +642,9 @@ namespace WeatherRework
 				// Position auf der Ebene (Welt)
 				double ax = (c.Cx + 0.5) * CellSize + c.JitterX + offX;
 				double az = (c.Cz + 0.5) * CellSize + c.JitterZ + offZ;
-				var world = new Vector3((float)(ax), camPos.y + CloudHeight + c.HeightOffset, (float)(az));
+				// Raster in absoluten Koordinaten → zurück in Unity-Weltkoordinaten (DV verschiebt die Welt beim Fahren)
+				Vector3 shift = WorldOrigin.Shift;
+				var world = new Vector3((float)(ax + shift.x), camPos.y + CloudHeight + c.HeightOffset, (float)(az + shift.z));
 				Vector3 rel = world - camPos;
 				float horiz = new Vector2(rel.x, rel.z).magnitude;
 				float realDist = rel.magnitude;
@@ -734,9 +735,9 @@ namespace WeatherRework
 					float top = Mathf.Clamp01(g.y * 0.5f + 0.5f);
 					float shading = Mathf.Lerp(0.8f, 1.05f, f);
 					if (rainAmt > 0.001f)
-						col = Color.Lerp(col, rainBottom * shading, rainAmt * Mathf.Lerp(0.95f, 0.15f, top));
+						col = Color.Lerp(col, Color.Lerp(thunderBottom, thunderTop, top) * shading, rainAmt);
 					if (thunderAmt > 0.001f)
-						col = Color.Lerp(col, Color.Lerp(thunderBottom, thunderTop, top) * shading, thunderAmt);
+						col *= Mathf.Lerp(1f, Mathf.Lerp(0.18f, 0.48f, top), thunderAmt);		// gleicher Schritt noch einmal
 					col += litSmooth * (silver * (1f - Mathf.Max(rainAmt, thunderAmt)) * Mathf.Clamp01(0.6f + side));
 					if (flash > 0.001f)
 						col += flashColor * (flash * (0.75f - g.y * 0.25f));		// Unterseite etwas heller
@@ -1022,6 +1023,79 @@ namespace WeatherRework
 					return true;
 			}
 			return false;
+		}
+	}
+}
+
+namespace WeatherRework
+{
+	// =========================
+	// WELT-VERSCHIEBUNG (WorldMover)
+	// =========================
+	// DV verschiebt beim Fahren regelmäßig die ganze Welt zurück zum Ursprung (gegen Gleitkomma-Ungenauigkeit).
+	// Die Kamera springt dabei in Unity-Koordinaten um hunderte Meter, obwohl sich der Spieler kaum bewegt.
+	// Das Wolkenraster rechnet deshalb in absoluten Koordinaten: absolut = Unity-Position − WorldMover.currentMove.
+	// Sonst würden bei jedem Verschieben Wolken neu gewürfelt/versetzt und die Schatten kurz verschwinden
+	// (und im Multiplayer hätten Host und Clients verschiedene Raster).
+	internal static class WorldOrigin
+	{
+		private static bool searched;
+		private static System.Reflection.MemberInfo? member;
+		private static Vector3 lastShift;
+		private static bool logged;
+
+		internal static Vector3 Shift
+		{
+			get
+			{
+				if (!searched)
+					Search();
+				if (member == null)
+					return Vector3.zero;
+				try
+				{
+					object? v = member is System.Reflection.FieldInfo f ? f.GetValue(null) : ((System.Reflection.PropertyInfo)member).GetValue(null, null);
+					if (v is Vector3 shift)
+					{
+						if (Main.DebugOn && (shift - lastShift).sqrMagnitude > 1f)
+						{
+							Main.Log($"World shift: {lastShift} -> {shift}");
+							lastShift = shift;
+						}
+						return shift;
+					}
+				}
+				catch { member = null; }
+				return Vector3.zero;
+			}
+		}
+
+		internal static Vector3 ToAbsolute(Vector3 unityPos) => unityPos - Shift;
+
+		private static void Search()
+		{
+			searched = true;
+			const System.Reflection.BindingFlags st = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static;
+			try
+			{
+				foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+				{
+					Type? t;
+					try { t = asm.GetType("WorldMover", false) ?? asm.GetType("DV.WorldMover", false); }
+					catch { continue; }
+					if (t == null)
+						continue;
+					member = (System.Reflection.MemberInfo?)t.GetField("currentMove", st) ?? t.GetProperty("currentMove", st);
+					if (member != null)
+						break;
+				}
+			}
+			catch { member = null; }
+			if (!logged)
+			{
+				logged = true;
+				Main.Info(member != null ? "World shift: WorldMover.currentMove found" : "World shift: WorldMover.currentMove NOT found (clouds may jump when the world shifts)");
+			}
 		}
 	}
 }
