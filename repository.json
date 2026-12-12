@@ -2,6 +2,12 @@
 	"Releases": [
 		{
 			"Id": "WeatherRework",
+			"Version": "1.03.00",
+			"DownloadUrl": "https://github.com/gercj187/WeatherRework/releases/download/WeatherRework/WeatherRework_v1.03.00.zip",
+			"changelog": "Fixed stutters"
+		},
+		{
+			"Id": "WeatherRework",
 			"Version": "1.02.00",
 			"DownloadUrl": "https://github.com/gercj187/WeatherRework/releases/download/WeatherRework/WeatherRework_v1.02.00.zip",
 			"changelog": "fixed smoke particle colors, fixed world streaming cloud positioning"

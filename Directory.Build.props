@@ -1,0 +1,174 @@
+<Project>
+	<!--
+		Findet die Derail-Valley-Installation automatisch (gilt für ALLE csproj in diesem Ordner).
+		Reihenfolge:
+		  1. eigene Angabe: Umgebungsvariable DV_GAME_DIR oder Datei Directory.Build.user.props (siehe unten)
+		  2. Steam-Hauptordner aus der Registry
+		  3. übliche Steam-Ordner auf allen Laufwerken C: bis Z:
+		       \GAMES\Steam, \Steam, \SteamLibrary, \GAMES\SteamLibrary, \Program Files (x86)\Steam, \Program Files\Steam
+		         jeweils \steamapps\common\Derail Valley
+		Liegt das Spiel woanders: Directory.Build.user.props neben diese Datei legen (wird nicht ins Paket/Backup-Repo gebraucht):
+		  <Project><PropertyGroup><DvGameDir>X:\Pfad\zu\Derail Valley</DvGameDir></PropertyGroup></Project>
+	-->
+	<Import Project="Directory.Build.user.props" Condition="Exists('$(MSBuildThisFileDirectory)Directory.Build.user.props')" />
+
+	<PropertyGroup>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And '$(DV_GAME_DIR)' != ''">$(DV_GAME_DIR)</DvGameDir>
+
+		<_DvSteam>$(Registry:HKEY_CURRENT_USER\Software\Valve\Steam@SteamPath)</_DvSteam>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And '$(_DvSteam)' != '' And Exists('$(_DvSteam)\steamapps\common\Derail Valley\DerailValley_Data\Managed')">$(_DvSteam)\steamapps\common\Derail Valley</DvGameDir>
+
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('C:\GAMES\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">C:\GAMES\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('C:\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">C:\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('C:\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">C:\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('C:\GAMES\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">C:\GAMES\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('C:\Program Files (x86)\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">C:\Program Files (x86)\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('C:\Program Files\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">C:\Program Files\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('D:\GAMES\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">D:\GAMES\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('D:\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">D:\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('D:\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">D:\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('D:\GAMES\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">D:\GAMES\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('D:\Program Files (x86)\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">D:\Program Files (x86)\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('D:\Program Files\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">D:\Program Files\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('E:\GAMES\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">E:\GAMES\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('E:\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">E:\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('E:\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">E:\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('E:\GAMES\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">E:\GAMES\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('E:\Program Files (x86)\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">E:\Program Files (x86)\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('E:\Program Files\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">E:\Program Files\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('F:\GAMES\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">F:\GAMES\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('F:\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">F:\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('F:\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">F:\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('F:\GAMES\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">F:\GAMES\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('F:\Program Files (x86)\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">F:\Program Files (x86)\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('F:\Program Files\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">F:\Program Files\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('G:\GAMES\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">G:\GAMES\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('G:\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">G:\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('G:\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">G:\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('G:\GAMES\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">G:\GAMES\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('G:\Program Files (x86)\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">G:\Program Files (x86)\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('G:\Program Files\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">G:\Program Files\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('H:\GAMES\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">H:\GAMES\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('H:\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">H:\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('H:\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">H:\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('H:\GAMES\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">H:\GAMES\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('H:\Program Files (x86)\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">H:\Program Files (x86)\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('H:\Program Files\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">H:\Program Files\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('I:\GAMES\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">I:\GAMES\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('I:\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">I:\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('I:\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">I:\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('I:\GAMES\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">I:\GAMES\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('I:\Program Files (x86)\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">I:\Program Files (x86)\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('I:\Program Files\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">I:\Program Files\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('J:\GAMES\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">J:\GAMES\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('J:\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">J:\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('J:\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">J:\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('J:\GAMES\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">J:\GAMES\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('J:\Program Files (x86)\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">J:\Program Files (x86)\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('J:\Program Files\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">J:\Program Files\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('K:\GAMES\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">K:\GAMES\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('K:\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">K:\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('K:\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">K:\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('K:\GAMES\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">K:\GAMES\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('K:\Program Files (x86)\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">K:\Program Files (x86)\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('K:\Program Files\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">K:\Program Files\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('L:\GAMES\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">L:\GAMES\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('L:\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">L:\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('L:\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">L:\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('L:\GAMES\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">L:\GAMES\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('L:\Program Files (x86)\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">L:\Program Files (x86)\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('L:\Program Files\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">L:\Program Files\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('M:\GAMES\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">M:\GAMES\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('M:\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">M:\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('M:\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">M:\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('M:\GAMES\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">M:\GAMES\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('M:\Program Files (x86)\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">M:\Program Files (x86)\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('M:\Program Files\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">M:\Program Files\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('N:\GAMES\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">N:\GAMES\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('N:\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">N:\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('N:\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">N:\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('N:\GAMES\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">N:\GAMES\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('N:\Program Files (x86)\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">N:\Program Files (x86)\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('N:\Program Files\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">N:\Program Files\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('O:\GAMES\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">O:\GAMES\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('O:\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">O:\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('O:\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">O:\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('O:\GAMES\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">O:\GAMES\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('O:\Program Files (x86)\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">O:\Program Files (x86)\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('O:\Program Files\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">O:\Program Files\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('P:\GAMES\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">P:\GAMES\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('P:\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">P:\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('P:\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">P:\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('P:\GAMES\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">P:\GAMES\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('P:\Program Files (x86)\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">P:\Program Files (x86)\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('P:\Program Files\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">P:\Program Files\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('Q:\GAMES\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">Q:\GAMES\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('Q:\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">Q:\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('Q:\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">Q:\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('Q:\GAMES\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">Q:\GAMES\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('Q:\Program Files (x86)\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">Q:\Program Files (x86)\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('Q:\Program Files\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">Q:\Program Files\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('R:\GAMES\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">R:\GAMES\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('R:\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">R:\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('R:\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">R:\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('R:\GAMES\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">R:\GAMES\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('R:\Program Files (x86)\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">R:\Program Files (x86)\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('R:\Program Files\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">R:\Program Files\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('S:\GAMES\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">S:\GAMES\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('S:\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">S:\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('S:\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">S:\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('S:\GAMES\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">S:\GAMES\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('S:\Program Files (x86)\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">S:\Program Files (x86)\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('S:\Program Files\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">S:\Program Files\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('T:\GAMES\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">T:\GAMES\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('T:\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">T:\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('T:\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">T:\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('T:\GAMES\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">T:\GAMES\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('T:\Program Files (x86)\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">T:\Program Files (x86)\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('T:\Program Files\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">T:\Program Files\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('U:\GAMES\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">U:\GAMES\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('U:\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">U:\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('U:\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">U:\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('U:\GAMES\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">U:\GAMES\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('U:\Program Files (x86)\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">U:\Program Files (x86)\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('U:\Program Files\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">U:\Program Files\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('V:\GAMES\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">V:\GAMES\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('V:\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">V:\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('V:\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">V:\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('V:\GAMES\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">V:\GAMES\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('V:\Program Files (x86)\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">V:\Program Files (x86)\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('V:\Program Files\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">V:\Program Files\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('W:\GAMES\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">W:\GAMES\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('W:\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">W:\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('W:\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">W:\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('W:\GAMES\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">W:\GAMES\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('W:\Program Files (x86)\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">W:\Program Files (x86)\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('W:\Program Files\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">W:\Program Files\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('X:\GAMES\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">X:\GAMES\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('X:\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">X:\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('X:\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">X:\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('X:\GAMES\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">X:\GAMES\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('X:\Program Files (x86)\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">X:\Program Files (x86)\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('X:\Program Files\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">X:\Program Files\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('Y:\GAMES\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">Y:\GAMES\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('Y:\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">Y:\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('Y:\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">Y:\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('Y:\GAMES\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">Y:\GAMES\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('Y:\Program Files (x86)\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">Y:\Program Files (x86)\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('Y:\Program Files\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">Y:\Program Files\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('Z:\GAMES\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">Z:\GAMES\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('Z:\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">Z:\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('Z:\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">Z:\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('Z:\GAMES\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed')">Z:\GAMES\SteamLibrary\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('Z:\Program Files (x86)\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">Z:\Program Files (x86)\Steam\steamapps\common\Derail Valley</DvGameDir>
+		<DvGameDir Condition="'$(DvGameDir)' == '' And Exists('Z:\Program Files\Steam\steamapps\common\Derail Valley\DerailValley_Data\Managed')">Z:\Program Files\Steam\steamapps\common\Derail Valley</DvGameDir>
+
+		<DvManaged Condition="'$(DvManaged)' == '' And '$(DvGameDir)' != ''">$(DvGameDir)\DerailValley_Data\Managed</DvManaged>
+	</PropertyGroup>
+
+	<Target Name="DvCheckGameDir" BeforeTargets="ResolveAssemblyReferences;CoreCompile">
+		<Error Condition="'$(DvManaged)' == '' Or !Exists('$(DvManaged)')"
+			Text="Derail Valley nicht gefunden. Lege Directory.Build.user.props neben Directory.Build.props mit &lt;DvGameDir&gt;X:\Pfad\zu\Derail Valley&lt;/DvGameDir&gt; an (oder setze die Umgebungsvariable DV_GAME_DIR)." />
+		<Message Importance="high" Text="Derail Valley: $(DvManaged)" />
+	</Target>
+</Project>
